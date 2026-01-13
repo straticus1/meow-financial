@@ -1,0 +1,48 @@
+#cloud-config
+users:
+  - default
+  - name: opc
+    sudo: ALL=(ALL) NOPASSWD:ALL
+
+packages:
+  - git
+  - wget
+  - curl
+
+runcmd:
+  # Install Docker
+  - sudo dnf config-manager --add-repo=https://download.docker.com/linux/centos/docker-ce.repo
+  - sudo dnf install -y docker-ce docker-ce-cli containerd.io
+  - sudo systemctl start docker
+  - sudo systemctl enable docker
+  - sudo usermod -aG docker opc
+
+  # Install Docker Compose
+  - sudo curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose
+  - sudo chmod +x /usr/local/bin/docker-compose
+
+  # Configure firewall
+  - sudo firewall-cmd --permanent --add-service=http
+  - sudo firewall-cmd --permanent --add-service=https
+  - sudo firewall-cmd --reload
+
+  # Create project directory
+  - sudo mkdir -p /opt/meow-financial
+  - sudo chown opc:opc /opt/meow-financial
+
+write_files:
+  - path: /etc/motd
+    content: |
+      ╔══════════════════════════════════════════════════════════════════╗
+      ║                                                                  ║
+      ║                  MEOW FINANCIAL SERVER                           ║
+      ║                   Oracle Cloud Infrastructure                    ║
+      ║                                                                  ║
+      ╚══════════════════════════════════════════════════════════════════╝
+
+      Project Directory: /opt/meow-financial
+
+      Quick Commands:
+        cd /opt/meow-financial
+        docker-compose logs -f
+        docker ps
